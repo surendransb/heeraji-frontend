@@ -1,0 +1,28 @@
+# Python / Django
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg-info/
+dist/
+build/
+.env
+*.sqlite3
+backend/logs/
+backend/media/
+
+# Virtual environment
+venv/
+env/
+
+# Node / React
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+
+# Seed script (dev only)
+backend/seed_data.py
+
+# OS
+.DS_Store
+Thumbs.db
