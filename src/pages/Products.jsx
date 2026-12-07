@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Plus, Pencil, Trash2, Search, X, Package } from 'lucide-react';
 import api from '../api/axios';
 import { toast } from '../components/Toast';
+import ConfirmDialog from '../components/ConfirmDialog';
 
 const EMPTY_FORM = {
   name: '', product_code: '', category: '', selling_price: '',
@@ -16,6 +17,7 @@ export default function Products() {
   const [editProduct, setEditProduct] = useState(null);
   const [form, setForm]       = useState(EMPTY_FORM);
   const [saving, setSaving]   = useState(false);
+  const [confirmTarget, setConfirmTarget] = useState(null);
 
   function load() {
     setLoading(true);
@@ -63,8 +65,9 @@ export default function Products() {
     }
   }
 
-  async function handleDelete(p) {
-    if (!window.confirm(`Deactivate "${p.name}"?`)) return;
+  async function confirmDelete() {
+    const p = confirmTarget;
+    setConfirmTarget(null);
     try {
       await api.put(`products/${p.id}/`, { is_active: false });
       toast(`"${p.name}" deactivated.`);
@@ -147,7 +150,7 @@ export default function Products() {
                           <Pencil size={14} />
                         </button>
                         <button className="btn btn-ghost btn-icon" title="Deactivate"
-                          style={{ color: '#ef4444' }} onClick={() => handleDelete(p)}>
+                          style={{ color: '#ef4444' }} onClick={() => setConfirmTarget(p)}>
                           <Trash2 size={14} />
                         </button>
                       </div>
@@ -213,6 +216,15 @@ export default function Products() {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={!!confirmTarget}
+        title="Deactivate Product"
+        message={`Are you sure you want to deactivate "${confirmTarget?.name}"? All its variants will also be deactivated.`}
+        confirmLabel="Deactivate"
+        onConfirm={confirmDelete}
+        onCancel={() => setConfirmTarget(null)}
+      />
     </div>
   );
 }

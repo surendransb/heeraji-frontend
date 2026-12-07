@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Plus, Pencil, Layers, X, Image, Star, Trash2, Upload } from 'lucide-react';
 import api from '../api/axios';
 import { toast } from '../components/Toast';
+import ConfirmDialog from '../components/ConfirmDialog';
 
 const EMPTY_FORM = {
   product: '', sku: '', size: '', colour: '',
@@ -53,8 +54,9 @@ export default function Variants() {
 
   const [imageVariant, setImageVariant] = useState(null);
   const [images, setImages]             = useState([]);
-  const [uploadingImg, setUploadingImg] = useState(false);
-  const fileRef                         = useRef(null);
+  const [uploadingImg, setUploadingImg]     = useState(false);
+  const [confirmImgId, setConfirmImgId]     = useState(null);
+  const fileRef                             = useRef(null);
 
   function loadVariants(f = filters) {
     const params = {};
@@ -169,7 +171,9 @@ export default function Variants() {
     loadVariants();
   }
 
-  async function handleDeleteImage(imgId) {
+  async function confirmDeleteImage() {
+    const imgId = confirmImgId;
+    setConfirmImgId(null);
     await api.delete(`variants/images/${imgId}/`);
     const updated = await api.get(`variants/${imageVariant.id}/images/`);
     setImages(updated.data);
@@ -438,7 +442,7 @@ export default function Variants() {
                             <Star size={11} /> Set Primary
                           </button>
                         )}
-                        <button onClick={() => handleDeleteImage(img.id)}
+                        <button onClick={() => setConfirmImgId(img.id)}
                           style={{ padding: '3px 7px', background: '#fef2f2', border: '1px solid #fecaca',
                             borderRadius: 4, cursor: 'pointer', color: '#ef4444', display: 'flex', alignItems: 'center' }}>
                           <Trash2 size={11} />
@@ -455,6 +459,15 @@ export default function Variants() {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={!!confirmImgId}
+        title="Delete Image"
+        message="Are you sure you want to delete this image? This cannot be undone."
+        confirmLabel="Delete"
+        onConfirm={confirmDeleteImage}
+        onCancel={() => setConfirmImgId(null)}
+      />
     </div>
   );
 }
