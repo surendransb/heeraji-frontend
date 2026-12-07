@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { PackageMinus, CheckCircle, XCircle, AlertTriangle, ArrowUpCircle } from 'lucide-react';
+import { PackageMinus, AlertTriangle, ArrowUpCircle } from 'lucide-react';
 import api from '../api/axios';
+import { toast } from '../components/Toast';
 
 const EMPTY = { variant: '', quantity: '', reference: '', remarks: '' };
 
@@ -8,9 +9,6 @@ export default function StockOut() {
   const [variants,   setVariants]   = useState([]);
   const [form,       setForm]       = useState(EMPTY);
   const [submitting, setSubmitting] = useState(false);
-  const [success,    setSuccess]    = useState('');
-  const [error,      setError]      = useState('');
-  const [stockInfo,  setStockInfo]  = useState(null);
   useEffect(() => {
     api.get('variants/', { params: { is_active: 'true' } }).then(r => setVariants(r.data)).catch(() => {});
   }, []);
@@ -19,22 +17,21 @@ export default function StockOut() {
 
   async function handleSubmit(e) {
     e.preventDefault();
-    setSubmitting(true); setSuccess(''); setError(''); setStockInfo(null);
+    setSubmitting(true);
     try {
       const res = await api.post('stock/issue/', {
         variant: form.variant, quantity: Number(form.quantity),
         reference: form.reference, remarks: form.remarks,
       });
-      setSuccess(`Stock issued successfully. Remaining stock: ${res.data.current_stock} units.`);
+      toast(`Stock issued. Remaining: ${res.data.current_stock} units.`);
       setForm(EMPTY);
       api.get('variants/', { params: { is_active: 'true' } }).then(r => setVariants(r.data));
     } catch (err) {
       const d = err.response?.data;
       if (d?.available !== undefined) {
-        setStockInfo({ available: d.available, requested: d.requested });
-        setError(d.detail || 'Insufficient stock.');
+        toast(`Insufficient stock. Available: ${d.available}, Requested: ${d.requested}`, 'error');
       } else {
-        setError(typeof d === 'object' ? Object.values(d).flat().join(' ') : 'Failed to issue stock.');
+        toast(typeof d === 'object' ? Object.values(d).flat().join(' ') : 'Failed to issue stock.', 'error');
       }
     } finally { setSubmitting(false); }
   }
@@ -70,27 +67,6 @@ export default function StockOut() {
         </div>
 
         <div style={{ padding: '28px 32px' }}>
-
-          {/* Alerts */}
-          {success && (
-            <div className="alert-box success" style={{ marginBottom: 24 }}>
-              <CheckCircle size={15} /> <span>{success}</span>
-            </div>
-          )}
-          {error && (
-            <div className="alert-box error" style={{ marginBottom: 24 }}>
-              <XCircle size={15} />
-              <div>
-                <div>{error}</div>
-                {stockInfo && (
-                  <div style={{ marginTop: 5, fontSize: 12 }}>
-                    Available: <strong>{stockInfo.available}</strong> units &nbsp;·&nbsp;
-                    Requested: <strong>{stockInfo.requested}</strong> units
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
 
           <form onSubmit={handleSubmit}>
 
@@ -168,7 +144,7 @@ export default function StockOut() {
             <div style={{ borderTop: '1px solid var(--border)', margin: '8px 0 20px' }} />
             <div style={{ display: 'flex', gap: 10 }}>
               <button type="button" className="btn btn-outline"
-                onClick={() => { setForm(EMPTY); setSuccess(''); setError(''); setStockInfo(null); }}>
+                onClick={() => setForm(EMPTY)}>
                 Clear
               </button>
               <button type="submit" className="btn btn-danger" disabled={submitting}

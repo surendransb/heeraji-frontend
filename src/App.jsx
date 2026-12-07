@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import Layout from './components/Layout';
+import ToastContainer from './components/Toast';
 import Dashboard from './pages/Dashboard';
 import Products from './pages/Products';
 import Variants from './pages/Variants';
@@ -12,6 +13,7 @@ import LowStockAlerts from './pages/LowStockAlerts';
 export default function App() {
   return (
     <BrowserRouter>
+      <ToastContainer />
       <Layout>
         <Routes>
           <Route path="/"                   element={<Dashboard />} />

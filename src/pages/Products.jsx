@@ -1,21 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Plus, Pencil, Trash2, Search, X, Package } from 'lucide-react';
 import api from '../api/axios';
+import { toast } from '../components/Toast';
 
 const EMPTY_FORM = {
   name: '', product_code: '', category: '', selling_price: '',
   description: '', is_active: true,
 };
-
-function Alert({ type, msg, onClose }) {
-  if (!msg) return null;
-  return (
-    <div className={`alert-box ${type}`} style={{ marginBottom: 16 }}>
-      <span style={{ flex: 1 }}>{msg}</span>
-      {onClose && <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'inherit' }}><X size={14} /></button>}
-    </div>
-  );
-}
 
 export default function Products() {
   const [products, setProducts] = useState([]);
@@ -25,7 +16,6 @@ export default function Products() {
   const [editProduct, setEditProduct] = useState(null);
   const [form, setForm]       = useState(EMPTY_FORM);
   const [saving, setSaving]   = useState(false);
-  const [alert, setAlert]     = useState({ type: '', msg: '' });
 
   function load() {
     setLoading(true);
@@ -57,17 +47,17 @@ export default function Products() {
     try {
       if (editProduct) {
         await api.put(`products/${editProduct.id}/`, form);
-        setAlert({ type: 'success', msg: 'Product updated successfully.' });
+        toast('Product updated successfully.');
       } else {
         await api.post('products/', form);
-        setAlert({ type: 'success', msg: 'Product created successfully.' });
+        toast('Product created successfully.');
       }
       closeModal();
       load();
     } catch (err) {
       const d = err.response?.data;
       const msg = typeof d === 'object' ? Object.values(d).flat().join(' ') : 'Failed to save product.';
-      setAlert({ type: 'error', msg });
+      toast(msg, 'error');
     } finally {
       setSaving(false);
     }
@@ -77,10 +67,10 @@ export default function Products() {
     if (!window.confirm(`Deactivate "${p.name}"?`)) return;
     try {
       await api.put(`products/${p.id}/`, { is_active: false });
-      setAlert({ type: 'success', msg: `"${p.name}" deactivated.` });
+      toast(`"${p.name}" deactivated.`);
       load();
     } catch {
-      setAlert({ type: 'error', msg: 'Failed to deactivate product.' });
+      toast('Failed to deactivate product.', 'error');
     }
   }
 
@@ -100,8 +90,6 @@ export default function Products() {
           <Plus size={15} /> Add Product
         </button>
       </div>
-
-      <Alert type={alert.type} msg={alert.msg} onClose={() => setAlert({ type: '', msg: '' })} />
 
       {/* Search */}
       <div style={{ position: 'relative', marginBottom: 16, maxWidth: 320 }}>

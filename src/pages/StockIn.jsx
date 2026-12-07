@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { PackagePlus, CheckCircle, XCircle, ArrowDownCircle } from 'lucide-react';
+import { PackagePlus, ArrowDownCircle } from 'lucide-react';
 import api from '../api/axios';
+import { toast } from '../components/Toast';
 
 const EMPTY = { variant: '', quantity: '', reference: '', remarks: '' };
 
@@ -8,8 +9,6 @@ export default function StockIn() {
   const [variants,   setVariants]   = useState([]);
   const [form,       setForm]       = useState(EMPTY);
   const [submitting, setSubmitting] = useState(false);
-  const [success,    setSuccess]    = useState('');
-  const [error,      setError]      = useState('');
   useEffect(() => {
     api.get('variants/', { params: { is_active: 'true' } }).then(r => setVariants(r.data)).catch(() => {});
   }, []);
@@ -18,18 +17,18 @@ export default function StockIn() {
 
   async function handleSubmit(e) {
     e.preventDefault();
-    setSubmitting(true); setSuccess(''); setError('');
+    setSubmitting(true);
     try {
       const res = await api.post('stock/receive/', {
         variant: form.variant, quantity: Number(form.quantity),
         reference: form.reference, remarks: form.remarks,
       });
-      setSuccess(`Stock received successfully. New stock: ${res.data.current_stock} units.`);
+      toast(`Stock received. New stock: ${res.data.current_stock} units.`);
       setForm(EMPTY);
       api.get('variants/', { params: { is_active: 'true' } }).then(r => setVariants(r.data));
     } catch (err) {
       const d = err.response?.data;
-      setError(typeof d === 'object' ? Object.values(d).flat().join(' ') : 'Failed to receive stock.');
+      toast(typeof d === 'object' ? Object.values(d).flat().join(' ') : 'Failed to receive stock.', 'error');
     } finally { setSubmitting(false); }
   }
 
@@ -62,18 +61,6 @@ export default function StockIn() {
         </div>
 
         <div style={{ padding: '28px 32px' }}>
-
-          {/* Alerts */}
-          {success && (
-            <div className="alert-box success" style={{ marginBottom: 24 }}>
-              <CheckCircle size={15} /> <span>{success}</span>
-            </div>
-          )}
-          {error && (
-            <div className="alert-box error" style={{ marginBottom: 24 }}>
-              <XCircle size={15} /> <span>{error}</span>
-            </div>
-          )}
 
           <form onSubmit={handleSubmit}>
 
@@ -141,7 +128,7 @@ export default function StockIn() {
             <div style={{ borderTop: '1px solid var(--border)', margin: '8px 0 20px' }} />
             <div style={{ display: 'flex', gap: 10 }}>
               <button type="button" className="btn btn-outline"
-                onClick={() => { setForm(EMPTY); setSuccess(''); setError(''); }}>
+                onClick={() => setForm(EMPTY)}>
                 Clear
               </button>
               <button type="submit" className="btn btn-primary" disabled={submitting}

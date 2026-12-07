@@ -1,21 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Plus, Pencil, Layers, X, Image, Star, Trash2, Upload } from 'lucide-react';
 import api from '../api/axios';
+import { toast } from '../components/Toast';
 
 const EMPTY_FORM = {
   product: '', sku: '', size: '', colour: '',
   low_stock_threshold: 5, is_active: true,
 };
-
-function Alert({ type, msg, onClose }) {
-  if (!msg) return null;
-  return (
-    <div className={`alert-box ${type}`} style={{ marginBottom: 16 }}>
-      <span style={{ flex: 1 }}>{msg}</span>
-      {onClose && <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'inherit' }}><X size={14} /></button>}
-    </div>
-  );
-}
 
 function stockClass(variant) {
   if (variant.current_stock === 0) return 'stock-zero';
@@ -55,7 +46,6 @@ export default function Variants() {
   const [editVariant, setEditVariant] = useState(null);
   const [form, setForm]               = useState(EMPTY_FORM);
   const [saving, setSaving]           = useState(false);
-  const [alert, setAlert]             = useState({ type: '', msg: '' });
 
   const [imageFile, setImageFile]       = useState(null);
   const [imagePreview, setImagePreview] = useState(null);
@@ -125,11 +115,11 @@ export default function Variants() {
       if (editVariant) {
         await api.put(`variants/${editVariant.id}/`, payload);
         variantId = editVariant.id;
-        setAlert({ type: 'success', msg: 'Variant updated successfully.' });
+        toast('Variant updated successfully.');
       } else {
         const res = await api.post('variants/', payload);
         variantId = res.data.id;
-        setAlert({ type: 'success', msg: 'Variant created successfully.' });
+        toast('Variant created successfully.');
       }
 
       if (imageFile && variantId) {
@@ -146,7 +136,7 @@ export default function Variants() {
     } catch (err) {
       const d = err.response?.data;
       const msg = typeof d === 'object' ? Object.values(d).flat().join(' ') : 'Failed to save variant.';
-      setAlert({ type: 'error', msg });
+      toast(msg, 'error');
     } finally {
       setSaving(false);
     }
@@ -199,8 +189,6 @@ export default function Variants() {
           <Plus size={15} /> Add Variant
         </button>
       </div>
-
-      <Alert type={alert.type} msg={alert.msg} onClose={() => setAlert({ type: '', msg: '' })} />
 
       {/* Filters */}
       <div className="card" style={{ marginBottom: 16 }}>
